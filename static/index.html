@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodie — Online Food Ordering &amp; DSA Dispatch Simulation</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">foodie</span>
+        <div>
+          <h1>Online Food Order &amp; Dispatch System</h1>
+          <p class="subtitle">Real-World DSA Simulation: Binary Min-Heap Priority Queue &amp; FIFO Linked-List Queue</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-sample" class="btn btn-secondary" type="button">Load Sample Orders</button>
+        <button id="btn-serve" class="btn btn-primary" type="button">Serve Next Order</button>
+        <button id="btn-reset" class="btn btn-ghost" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Storefront: Restaurants & Menu + Cart Checkout -->
+    <section class="storefront-grid" aria-label="Order Food">
+      <div class="menu-section">
+        <div class="section-bar">
+          <div>
+            <h2>Order Food Online</h2>
+            <p class="section-sub">Pick a restaurant, add dishes with prices to your cart, and place an order.</p>
+          </div>
+          <input id="menu-search" class="search-input" type="search" placeholder="Search dishes or restaurants..." />
+        </div>
+
+        <div id="restaurant-tabs" class="restaurant-tabs" role="tablist"></div>
+
+        <div id="active-restaurant-header" class="restaurant-banner"></div>
+
+        <div id="menu-items-grid" class="menu-grid"></div>
+      </div>
+
+      <!-- Cart & Checkout -->
+      <aside class="panel cart-panel" aria-label="Your Cart">
+        <div class="panel-header">
+          <h2>Your Cart</h2>
+          <span id="cart-count" class="count-pill">0 items</span>
+        </div>
+
+        <div id="cart-restaurant-tag" class="cart-rest-tag hidden"></div>
+
+        <div id="cart-items-list" class="cart-list empty-state">
+          Your cart is empty. Add food items from the menu to start an order.
+        </div>
+
+        <div id="cart-bill" class="cart-bill hidden">
+          <div class="bill-row">
+            <span>Item Total</span>
+            <span id="bill-subtotal">₹0.00</span>
+          </div>
+          <div class="bill-row">
+            <span>Express Priority Fee</span>
+            <span id="bill-express">₹0.00</span>
+          </div>
+          <div class="bill-row bill-total">
+            <strong>Grand Total</strong>
+            <strong id="bill-total">₹0.00</strong>
+          </div>
+        </div>
+
+        <form id="checkout-form" class="checkout-form">
+          <div class="form-group">
+            <label for="customer-name">Customer Name</label>
+            <input id="customer-name" type="text" placeholder="e.g. Aarav Sharma" required />
+          </div>
+
+          <div class="form-group">
+            <label>Payment Method</label>
+            <div class="toggles-row">
+              <label class="checkbox-card">
+                <input name="payment-mode" type="radio" value="prepaid" checked />
+                <span>
+                  <strong>Pre-paid</strong>
+                  <small>UPI / Card</small>
+                </span>
+              </label>
+              <label class="checkbox-card">
+                <input name="payment-mode" type="radio" value="cod" />
+                <span>
+                  <strong>Cash (COD)</strong>
+                  <small>Pay on delivery</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <label class="checkbox-card urgent-toggle">
+            <input id="is-urgent" type="checkbox" />
+            <span>
+              <strong>Urgent / Express Delivery (+₹29)</strong>
+              <small>Prioritized in Min-Heap dispatch queue</small>
+            </span>
+          </label>
+
+          <div class="priority-preview">
+            <span>DSA Queue Routing:</span>
+            <span id="priority-preview-badge" class="badge p3">P3 - Pre-paid (Standard)</span>
+          </div>
+
+          <button id="btn-place-order" class="btn btn-primary btn-full" type="submit" disabled>
+            Place Order
+          </button>
+        </form>
+      </aside>
+    </section>
+
+    <!-- Live Dispatch & DSA Queues -->
+    <section class="dsa-section" aria-label="Live Dispatch Queues">
+      <div class="section-bar">
+        <div>
+          <h2>Live Kitchen &amp; Delivery Dispatch (DSA Monitor)</h2>
+          <p class="section-sub">Urgent &amp; Pre-paid orders are served via <strong>MinHeapPriorityQueue</strong>; Standard COD orders wait in <strong>FIFOQueue</strong>.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Placed</span>
+          <strong id="stat-placed" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Priority Queue (Min-Heap)</span>
+          <strong id="stat-priority" class="stat-value accent">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Standard Queue (FIFO)</span>
+          <strong id="stat-standard" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Served</span>
+          <strong id="stat-served" class="stat-value success">0</strong>
+        </div>
+      </div>
+
+      <div class="next-banner">
+        <div class="next-banner-label">NEXT TO SERVE</div>
+        <div id="next-order-box" class="next-order-box">
+          No pending orders. Place an order above or click <strong>Load Sample Orders</strong>.
+        </div>
+      </div>
+
+      <div class="queues-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Priority Queue <span class="ds-tag">Binary Min-Heap &middot; O(log n)</span></h2>
+            <span id="pq-count" class="count-pill">0</span>
+          </div>
+          <p class="panel-hint">
+            Ordered by <code>(priority_level, sequence_number)</code>: P1 Urgent+Pre-paid &rarr; P2 Urgent &rarr; P3 Pre-paid (FIFO tie-break).
+          </p>
+          <div id="priority-queue-list" class="order-list empty-state">
+            Priority queue is empty.
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Standard Queue <span class="ds-tag">FIFO Linked List &middot; O(1)</span></h2>
+            <span id="sq-count" class="count-pill">0</span>
+          </div>
+          <p class="panel-hint">
+            Regular Cash-on-Delivery (P4) orders served strictly sequentially (First-In, First-Out) after Priority Queue clears.
+          </p>
+          <div id="standard-queue-list" class="order-list empty-state">
+            Standard FIFO queue is empty.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Served Order History -->
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <h2>Served Order History</h2>
+        <span id="history-count" class="count-pill">0</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Restaurant</th>
+              <th>Items</th>
+              <th>Amount</th>
+              <th>Priority</th>
+              <th>Queue Source</th>
+              <th>Served At</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr>
+              <td colspan="8" class="empty-cell">No orders served yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
